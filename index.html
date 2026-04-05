@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>古文単語アプリ</title>
+<style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+    }
+
+    #mark {
+      font-size: 100px;
+    }
+
+    .correct { color: green; }
+    .wrong { color: red; }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+
+<h2 id="word">ここに単語</h2>
+
+<input type="text" id="answer" placeholder="意味を入力">
+<button onclick="sendAnswer()">送信</button>
+<div id="mark"></div>
+<div id="explanation"></div>
+<button id="nextBtn" onclick="loadQuestion()" style="display:none;">
+  次の問題へ
+  </button>
+  <button id="resetBtn" onclick="resetGame()" style="display:none;">
+  もう一回やる
+</button>
+
+<p id="result"></p>
+<p id="count"></p>
+
+<script>
+    async function resetGame() {
+    await fetch("/reset", { method: "POST" });
+    document.getElementById("resetBtn").style.display = "none";
+    loadQuestion();
+}
+async function loadQuestion() {
+    const res = await fetch("/get_question");
+    const data = await res.json();
+
+    if (data.end) {
+        document.getElementById("word").innerText = "🎉 全問クリア！";
+    document.getElementById("resetBtn").style.display = "block";
+    document.getElementById("nextBtn").style.display = "none";
+    return;
+        
+    }
+
+    document.getElementById("word").innerText = data.word;
+    document.getElementById("count").innerText = `正解回数：${data.count}/3`;
+    document.getElementById("result").innerText = "";
+    document.getElementById("answer").value = "";
+    document.getElementById("mark").innerText = "";
+document.getElementById("explanation").innerText = "";
+document.getElementById("nextBtn").style.display = "none";
+}
+
+async function sendAnswer() {
+    const answer = document.getElementById("answer").value;
+
+    const res = await fetch("/check", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ answer: answer })
+    });
+
+    const data = await res.json();
+
+    const mark = document.getElementById("mark");
+    const explanation = document.getElementById("explanation");
+    const nextBtn = document.getElementById("nextBtn");
+
+    if (data.correct) {
+        mark.innerText = "○";
+        mark.className = "correct";
+        explanation.innerText = "正解！👍";
+    } else {
+        mark.innerText = "×";
+        mark.className = "wrong";
+        explanation.innerText =
+            "正解：" + data.meanings.join(", ") +
+            " / 例文：" + data.example;
+    }
+
+    nextBtn.style.display = "block";}
+
+loadQuestion();
+</script>
+</div>
+</body>
+</html>
